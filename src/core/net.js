@@ -68,7 +68,13 @@ export class Net {
       if (typeof m.t === 'string' && typeof sn === 'number') {
         const sample = sn - Date.now() / 1000;
         if (!this._synced) { this.clockOffset = sample; this._synced = true; }
-        else this.clockOffset += (sample - this.clockOffset) * (sample > this.clockOffset ? 0.25 : 0.01);
+        else {
+          // 한 번에 크게 옮기면 남들 위치가 다 같이 몇 ms 씩 튄다 — 앞으로는 한 번에 2ms 까지만.
+          // 100ms 넘게 어긋났으면(PC 시계가 맞춰졌다 등) 바로 맞춘다
+          const d = sample - this.clockOffset;
+          if (Math.abs(d) > 0.1) this.clockOffset = sample;
+          else this.clockOffset += d > 0 ? Math.min(d * 0.25, 0.002) : d * 0.01;
+        }
       }
       this.emit(m.t, m);
     };

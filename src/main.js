@@ -984,10 +984,11 @@ function frame() {
     camera.lookAt(0, 1, 0);
   }
 
-  // 서버에 위치 보고 (20Hz)
+  // 서버에 위치 보고 (SEND_HZ). 남은 시간을 이월한다 — 0 으로 되돌리면 프레임 단위로 잘려서
+  // 60fps 에선 50 · 67ms 가 번갈아 나가 실제로는 17Hz 였고, 방송에 새 위치가 빠지는 틱이 생겼다
   sendAcc += dt;
   if (controllable && sendAcc >= 1 / SEND_HZ) {
-    sendAcc = 0;
+    sendAcc = Math.min(sendAcc - 1 / SEND_HZ, 1 / SEND_HZ);
     net.send(C.INPUT, {
       seq: ++seq,
       ct: +(performance.now() / 1000).toFixed(3),   // 이 위치를 잰 시각 (내 시계) — 서버가 서버 시계로 바꿔 남에게 넘긴다

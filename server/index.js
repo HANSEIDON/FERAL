@@ -482,9 +482,14 @@ function broadcastState() {
   for (const p of players.values()) p.mvPulse = 0;
 }
 
+// 타이머는 늦게 깨기도 한다 — 정해진 1/TICK_HZ 대신 실제로 흐른 시간만큼 움직인다 (더미 속도가 출렁이지 않게)
+let lastTickAt = now();
 setInterval(() => {
   try {
-    tick(1 / TICK_HZ);
+    const t = now();
+    const dt = Math.min(0.2, Math.max(0, t - lastTickAt));
+    lastTickAt = t;
+    tick(dt);
     broadcastState();
   } catch (e) {
     console.error('tick error:', e);   // 한 틱이 터져도 서버는 계속 돈다
@@ -584,7 +589,7 @@ function onMessage(p, m) {
       if (typeof m.seq === 'number' && m.seq <= p.seq) return;   // 늦게 도착한 건 버린다
       p.seq = m.seq ?? p.seq + 1;
       p.pos = m.p.map(Number);
-      // 위치를 잰 시각을 같이 넘긴다. 입력(20Hz)과 방송(20Hz)은 박자가 안 맞아서, 방송 시각으로 보간하면
+      // 위치를 잰 시각을 같이 넘긴다. 입력과 방송(둘 다 TICK_HZ)은 박자가 안 맞아서, 방송 시각으로 보간하면
       // 같은 위치가 두 번 나갔다가 다음에 두 칸을 건너뛰어 남의 화면에서 뚝뚝 끊겼다.
       // 클라이언트 시계(ct)를 서버 시계로 바꿔 쓴다 — 차이는 지연이 가장 짧았던 쪽(최솟값)으로 천천히 맞춘다
       const t = now();
@@ -596,7 +601,7 @@ function onMessage(p, m) {
       p.yaw = Number(m.yaw) || 0;
       p.pitch = Number(m.pitch) || 0;
       p.mv = m.mv | 0;
-      // 입력(20Hz)과 방송(20Hz)은 박자가 안 맞는다. 인터넷에선 입력 둘이 방송 사이에 몰려 오기도 해서,
+      // 입력과 방송(둘 다 TICK_HZ)은 박자가 안 맞는다. 인터넷에선 입력 둘이 방송 사이에 몰려 오기도 해서,
       // 0.1초짜리 클릭(FIRE)이나 짧은 점프(AIR)가 다음 입력에 덮여 남의 화면에 아예 안 보였다.
       // 방송 전까지 한 번이라도 켜진 건 모아서 보낸다 (방송 뒤에 비운다)
       p.mvPulse |= p.mv & (MV.FIRE | MV.AIR);
@@ -873,7 +878,7 @@ const httpServer = createServer(async (req, res) => {
 
 // 메시지 하나는 많아야 수백 바이트 — 기본값(100MB)이면 큰 메시지 몇 개로 서버 메모리(1GB)를 채울 수 있다
 const wss = new WebSocketServer({ server: httpServer, path: '/ws', maxPayload: 16 * 1024 });
-const MSG_PER_SEC = 150;   // 정상 클라이언트는 위치 20Hz + 행동 몇 개. 이걸 넘기면 폭주(공격)로 보고 끊는다
+const MSG_PER_SEC = 150;   // 정상 클라이언트는 위치 30Hz + 행동 몇 개. 이걸 넘기면 폭주(공격)로 보고 끊는다
 
 wss.on('connection', (ws, req) => {
   // 첫 화면만 열어 둔 접속도 자리를 잡으므로 넉넉하게. 판에 끼는 인원은 JOIN 에서 maxPlayers 로 막는다

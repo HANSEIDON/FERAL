@@ -1,6 +1,6 @@
 // 다른 플레이어들.
 //
-// 서버 상태는 20Hz 로 띄엄띄엄 오는데 화면은 60~144Hz 로 그린다.
+// 서버 상태는 TICK_HZ(30Hz) 로 띄엄띄엄 오는데 화면은 60~144Hz 로 그린다.
 // 받은 위치로 곧장 순간이동시키면 뚝뚝 끊겨 보이므로, 두 스냅샷 사이를
 // 보간해서 한 틱(50ms) 늦게 따라가게 한다.
 //
@@ -37,9 +37,20 @@ import { GunRig, computeGunMounts } from './gunRig.js';
 // 입력 · 방송 박자가 어긋나는 몫(최대 한 틱)과 인터넷 지연 흔들림을 덮는 여유다.
 // 늦게 그리는 시간은 사람마다 따로 맞춘다 — 최근 위치들이 얼마나 늦게 도착했는지 보고, 그중 가장 늦은 것보다
 // 조금 더 늦게 그린다 (연결이 흔들리는 사람만 늦어지고, 좋은 사람은 짧게).
-const INTERP_MIN = 0.06, INTERP_MAX = 0.35, INTERP_PAD = 0.02;
+// 여유(PAD)에는 방송 한 틱을 꼭 넣는다 — 그릴 시각이 마지막 위치를 넘지 않으려면 다음 위치가 올 때까지(최대 한 틱)
+// 버텨야 한다. 예전엔 20ms 뿐이라 프레임의 20~50% 를 넘겨 짐작(EXTRAP)으로 그렸고, 멈추거나 꺾을 때마다
+// 앞으로 튀었다가 다음 위치가 오면 뒤로 당겨지는 잔렉이 1초에도 여러 번 났다.
+const INTERP_MIN = 0.06, INTERP_MAX = 0.35, INTERP_PAD = 1 / TICK_HZ + 0.01;
 const INTERP = 2.4 / TICK_HZ;      // 처음 값 (0.12초)
-const EXTRAP = 0.1;                // 위치가 늦게 오면 마지막 속도로 이만큼까지는 이어서 움직인다
+const EXTRAP = 0.05;               // 위치가 늦게 오면 마지막 속도로 이만큼까지는 이어서 움직인다 (길면 멈출 때 튄다)
+const AGE_WINDOW = 2 * TICK_HZ;    // 늦게 그리는 시간을 정할 때 보는 최근 도착 기록 (2초쯤)
+const DELAY_UP = 0.25, DELAY_DOWN = 0.04;   // 지연을 바꾸는 최대 속도 (초당) — 재생 속도가 이 비율 넘게 출렁이지 않는다
+
+// 최근 도착 지연들 중 95% 지점. 최댓값을 쓰면 늦은 위치 하나 때문에 2초 동안 그 사람만 굼뜨게 그려졌다
+function agePercentile(ages) {
+  const s = [...ages].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(s.length * 0.95))];
+}
 const SNAP_DIST = 6;               // 이보다 멀리 한 번에 옮겨지면(부활 · 스폰) 이어 그리지 않고 바로 옮긴다
 
 // 좀비는 광폭화 때 붉게 물든다. 모델을 두 벌 만들 일이 아니라 색만 바꾸면
@@ -331,7 +342,7 @@ export class RemotePlayers {
         e.buf.push({ p, y: s.y, t: pt });
         if (e.buf.length > 24) e.buf.shift();
         e.ages.push(localNow - pt);
-        if (e.ages.length > 40) e.ages.shift();   // 최근 2초쯤
+        if (e.ages.length > AGE_WINDOW) e.ages.shift();
       }
       e.state = s.st;
       e.pitch = s.pi;
@@ -351,8 +362,9 @@ export class RemotePlayers {
     for (const [id, e] of this.list) {
       // 이 사람 몫의 지연 — 늘릴 땐 빨리(끊김을 바로 막는다), 줄일 땐 천천히(속도가 출렁이지 않게)
       if (e.ages.length) {
-        const want = Math.max(INTERP_MIN, Math.min(INTERP_MAX, Math.max(...e.ages) + INTERP_PAD));
-        e.delay += (want - e.delay) * Math.min(1, dt * (want > e.delay ? 8 : 0.5));
+        const want = Math.max(INTERP_MIN, Math.min(INTERP_MAX, agePercentile(e.ages) + INTERP_PAD));
+        const step = (want - e.delay) * Math.min(1, dt * (want > e.delay ? 8 : 0.5));
+        e.delay += Math.max(-DELAY_DOWN * dt, Math.min(DELAY_UP * dt, step));
       }
       const t = renderTime - e.delay;
       // 그릴 시각(t)을 사이에 둔 두 위치를 찾는다. 마지막 것보다 늦으면 잠깐(EXTRAP) 이어서 민다
