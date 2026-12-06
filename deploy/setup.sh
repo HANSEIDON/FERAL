@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FERAL 서버 설치 — Oracle Cloud Ubuntu 서버에서 한 번 실행한다.
 #
-#   sudo bash setup.sh feral.duckdns.org [https포트]
+#   sudo bash setup.sh feral.example.com [https포트]
 #
 # https포트 — 기본 443. VPN(Amnezia XRay)처럼 443 을 이미 쓰는 서버면 8443 등으로.
 #            인증서는 80 번으로 받으므로 80 은 비어 있어야 한다.
@@ -14,7 +14,7 @@
 #   4. https://도메인 → 게임 서버(3000) 로 연결 (웹소켓 포함)
 set -euo pipefail
 
-DOMAIN="${1:?도메인을 넣어 주세요 — 예: sudo bash setup.sh feral.duckdns.org}"
+DOMAIN="${1:?도메인을 넣어 주세요 — 예: sudo bash setup.sh feral.example.com}"
 APP=/opt/feral
 HTTPS_PORT="${2:-443}"
 # 게임 서버는 권한 없는 전용 계정으로 돌린다 — 혹시 서버가 뚫려도 sudo · VPN 설정에 못 닿게

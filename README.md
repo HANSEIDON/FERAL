@@ -80,7 +80,7 @@ You can start a solo practice round against bots from the lobby. Practice only p
 </p>
 
 <p align="center">
-  <a href="https://feralfps.duckdns.org:8443">
+  <a href="https://feral.mdbeaver.com">
     <img src="https://img.shields.io/badge/▶_PLAY_NOW-B22222?style=for-the-badge" height="40">
   </a>
   &nbsp;
@@ -114,9 +114,17 @@ npm run pack
 This builds the client and bundles it with the server into `feral.tgz`. In production, one Node process serves both the static files and the WebSocket on a single port.
 
 The `deploy/` folder has scripts for an Ubuntu box:
-- `setup.sh`: Node 22, Caddy for automatic HTTPS, and a systemd service
+- `nginx.sh`: for a box that already runs nginx (the live server does). Adds one nginx site for the game's hostname, gets a certificate with certbot, and installs Node 22 and a systemd service. Other sites are left alone.
+- `setup.sh`: for an empty box. Node 22, Caddy for automatic HTTPS, and a systemd service. Don't use it next to nginx, since Caddy takes ports 80 and 443.
 - `update.sh`: swaps in a new build
-- `gcp.sh`: does the same steps from Google Cloud Shell
+
+To push a new build to the live server:
+
+```bash
+npm run pack
+scp feral.tgz ubuntu@<server>:~/
+ssh ubuntu@<server> "sudo bash /opt/feral/deploy/update.sh ~/feral.tgz"
+```
 
 For itch.io, `npm run pack:itch` builds just the client with the game server's address baked in and zips it to `~/Downloads/feral-itch.zip` (pass a different `wss://…/ws` address to point it elsewhere). The round-start music is left out of that build.
 

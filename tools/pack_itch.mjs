@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const SERVER = process.argv[2] ?? 'wss://feralfps.duckdns.org:8443/ws';
+const SERVER = process.argv[2] ?? 'wss://feral.mdbeaver.com/ws';
 const OUT = 'dist-itch';
 const ZIP = path.join(os.homedir(), 'Downloads', 'feral-itch.zip');
 
