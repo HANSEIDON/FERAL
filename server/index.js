@@ -348,8 +348,37 @@ function beingRevived(p) {
   return false;
 }
 
+// 이 x,z 에서 발이 닿는 높이 (바닥 또는 상자 윗면). maxTop 보다 높은 면은 무시 — src/game/world.js groundHeight 와 같은 규칙
+function groundUnder(x, z, maxTop) {
+  const r = CFG.WORLD.playerRadius;
+  let h = 0;
+  for (const b of BOXES) {
+    const top = b.y + b.h;
+    if (top > maxTop) continue;
+    if (x < b.x - b.w / 2 - r || x > b.x + b.w / 2 + r) continue;
+    if (z < b.z - b.d / 2 - r || z > b.z + b.d / 2 + r) continue;
+    h = Math.max(h, top);
+  }
+  return h;
+}
+
+// 죽으면 입력(C.INPUT)을 더 안 받아서 마지막 위치에 멈춘다 — 점프 중에 죽으면 시체가 공중에 떠 있었다.
+// 서버가 중력으로 바닥까지 떨어뜨린다. 좀비가 죽으면 바로 라운드가 끝나므로(ENDED) 페이즈와 상관없이 돌린다.
+function dropCorpses(dt, t) {
+  for (const p of players.values()) {
+    if (p.state !== PSTATE.DEAD) { p.fallVy = 0; continue; }
+    p.mv &= ~MV.AIR;
+    const floor = groundUnder(p.pos[0], p.pos[2], p.pos[1] + 0.05);
+    if (p.pos[1] <= floor) { p.fallVy = 0; continue; }
+    p.fallVy = (p.fallVy ?? 0) + CFG.WORLD.gravity * dt;
+    p.pos[1] = Math.max(floor, p.pos[1] + p.fallVy * dt);
+    p.pt = t;   // 새로 잰 위치로 방송해야 남의 화면에서도 보간되며 떨어진다
+  }
+}
+
 function tick(dt) {
   const t = now();
+  dropCorpses(dt, t);
 
   if (game.phase === PHASE.ENDED) {
     if (t >= game.endAt) toLobby();

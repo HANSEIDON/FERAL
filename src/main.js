@@ -808,6 +808,13 @@ let last = performance.now() / 1000;
 let sendAcc = 0;
 let seq = 0;
 
+function dropDeadSelf(dt) {
+  const floor = groundHeight(me.pos.x, me.pos.z, boxes, me.radius, me.pos.y + 0.05);
+  if (me.pos.y <= floor) { me.pos.y = floor; me.vel.set(0, 0, 0); return; }
+  me.vel.y += WORLD.gravity * dt;
+  me.pos.y = Math.max(floor, me.pos.y + me.vel.y * dt);
+}
+
 function frame() {
   const t = performance.now() / 1000;
   const dt = Math.min(0.1, t - last);
@@ -966,6 +973,11 @@ function frame() {
     for (const s of bowShots) fx.killArrow(s.visual);   // 비행 중이던 화살 전부 회수
     bowShots.length = 0;
     spectatorAngle += dt * 0.08;
+    if (selfAvatar && G.state === PSTATE.DEAD) {
+      // 죽으면 me.update 가 멈춰 점프 중이던 몸이 공중에 남았다 — 바닥까지 떨어뜨린다 (서버도 같은 걸 한다)
+      dropDeadSelf(dt);
+      selfAvatar.position.copy(me.pos);
+    }
     if (selfAvatar && playing && G.state === PSTATE.DEAD) selfAvatar.userData.anim?.update(dt, 0, 'dead', 0);
     // 맵이 가로로 길어서(80 × 52) 타원으로 돈다
     camera.position.set(Math.cos(spectatorAngle) * 46, 18, Math.sin(spectatorAngle) * 32);
