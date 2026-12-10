@@ -28,7 +28,7 @@ const RUST_CHANCE = 0.15;          // 녹슨 컨테이너(다른 모델)가 섞�
 
 // 밝기 — 밤이지만 게임이 보여야 한다
 const LIGHT = {
-  env: 0.42,                        // 밤하늘 환경광 (금속 반사 · 그늘 채움)
+  env: 0.65,                        // 밤하늘 환경광 (금속 반사 · 그늘 채움)
   sky: 0.12,                        // 배경 하늘 밝기 (사진은 노출을 올려 구웠다 — 별이 보이게)
   lamp: { color: 0xffb46e, intensity: 55, distance: 22 },
   security: { color: 0xfff0da, intensity: 170, distance: 26, angle: 0.75 },

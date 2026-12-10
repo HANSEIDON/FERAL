@@ -83,18 +83,26 @@ try {
 const GFX = { low: { dpr: 0.75, fps: 45 }, medium: { dpr: 1, fps: 60 }, high: { dpr: 2, fps: 0 } };
 let gfx = (() => { try { return localStorage.getItem('zfps.gfx'); } catch { return null; } })();
 if (!GFX[gfx]) gfx = 'medium';
+// 자동 해상도 — 그래픽 카드가 못 따라가 프레임이 밀리면 해상도를 조금씩 내리고, 여유가 생기면
+// 다시 올린다. 이 맵은 화소마다 조명 11개를 계산해서 내장 그래픽에선 1080p 가 60fps 를 못 지킨다.
+const AUTO_RES = { min: 0.55, down: 0.1, up: 0.05 };
+let resScale = 1;
+function applyPixelRatio() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, GFX[gfx].dpr) * resScale);
+  sized = '';   // 다음 프레임에 크기를 다시 맞춘다
+}
 function applyGfx(name) {
   if (!GFX[name]) return;
   gfx = name;
   try { localStorage.setItem('zfps.gfx', name); } catch { /* 저장 못 해도 이번엔 적용 */ }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, GFX[gfx].dpr));
-  sized = '';   // 다음 프레임에 크기를 다시 맞춘다
+  resScale = 1;
+  applyPixelRatio();
 }
 let sized = '';
 renderer.setPixelRatio(Math.min(devicePixelRatio, GFX[gfx].dpr));
 renderer.outputColorSpace = SRGBColorSpace;
 renderer.toneMapping = ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.35;
+renderer.toneMappingExposure = 1.6;   // 1.35 는 노트북 화면에서 너무 어두웠다
 
 const scene = new Scene();
 const camera = new PerspectiveCamera(78, 1, 0.05, 200);
@@ -103,7 +111,7 @@ const camera = new PerspectiveCamera(78, 1, 0.05, 200);
 // 강도는 낮춰서 어두운 배경·안개 무드가 깨지지 않게 한다.
 const pmrem = new PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.55;
+scene.environmentIntensity = 0.8;
 pmrem.dispose();
 
 const { boxes, group: mapGroup } = buildScene(scene);
@@ -1538,12 +1546,38 @@ function frameSafe(t) {
 }
 // 프레임 상한 — 설정값, 메뉴가 떠 있으면 30
 let lastDraw = 0;
+// 자동 해상도 측정 — 1초 동안 그린 장수로 평균 간격을 본다
+let perfFrom = 0, perfN = 0, perfGood = 0;
 renderer.setAnimationLoop((now) => {
   const cap = menu.screen ? 30 : GFX[gfx].fps;
-  if (cap && now - lastDraw < 1000 / cap - 1.5) return;
-  lastDraw = now;
+  if (cap) {
+    const iv = 1000 / cap;
+    if (now - lastDraw < iv - 1.5) return;
+    // now 가 아니라 iv 만큼 전진 — 144Hz 화면에서 3장마다 한 번(48fps)이 아니라 평균 60fps 가 된다
+    lastDraw = now - lastDraw > iv * 2 ? now : lastDraw + iv;
+  } else lastDraw = now;
   frameSafe(now);
+  autoRes(now, cap);
 });
+
+function autoRes(now, cap) {
+  if (menu.screen || G.phase !== PHASE.PLAYING) { perfFrom = 0; return; }
+  if (!perfFrom) { perfFrom = now; perfN = 0; return; }
+  perfN++;
+  const span = now - perfFrom;
+  if (span < 1000) return;
+  const avg = span / perfN, target = 1000 / (cap || 60);
+  perfFrom = now; perfN = 0;
+  if (avg > 250) return;   // 탭이 가려졌다 돌아온 것 — 판단하지 않는다
+  if (avg > target * 1.15 && resScale > AUTO_RES.min) {
+    resScale = Math.max(AUTO_RES.min, resScale - AUTO_RES.down);
+    perfGood = 0;
+    applyPixelRatio();
+  } else if (avg < target * 1.04 && resScale < 1) {
+    // 올렸다가 바로 또 내리는 걸 막으려고 4초 연속 여유가 있어야 올린다
+    if (++perfGood >= 4) { resScale = Math.min(1, resScale + AUTO_RES.up); perfGood = 0; applyPixelRatio(); }
+  } else perfGood = 0;
+}
 
 // 개발 편의: 콘솔에서 상태를 들여다보고 전투를 직접 호출할 수 있게.
 // (포인터락이 막힌 환경에서 전투를 검증할 때 쓴다)

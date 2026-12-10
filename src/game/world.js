@@ -31,8 +31,8 @@ export function buildScene(scene) {
 
   // 달빛 + 하늘/땅 반사광. 가로등(mapArt.js)이 주 조명이고, 이건 어둠 속에서도
   // 실루엣과 길이 보일 만큼만 깐다 — 게임이 안 보이면 안 된다.
-  scene.add(new HemisphereLight(0x4a5a80, 0x17140f, 0.75));
-  const moon = new DirectionalLight(0xa9bde8, 0.8);
+  scene.add(new HemisphereLight(0x4a5a80, 0x17140f, 1.2));
+  const moon = new DirectionalLight(0xa9bde8, 1.2);
   moon.position.set(-25, 40, 18);
   scene.add(moon);
 
