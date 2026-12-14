@@ -1,10 +1,40 @@
+<div align="center">
+
 # FERAL
 
-**Early development build — not released yet.** Expect things to change and break.
+**Multiplayer zombie tag FPS in the browser**
+
+[![Play](https://img.shields.io/badge/play-feral.mdbeaver.com-B22222?style=flat-square)](https://feral.mdbeaver.com)
+[![itch.io](https://img.shields.io/badge/itch.io-FERAL-FA5C5C?style=flat-square&logo=itchdotio&logoColor=white)](https://hanseidon.itch.io/feral)
+![Status](https://img.shields.io/badge/status-early%20development-F28C28?style=flat-square)
+![three.js](https://img.shields.io/badge/three.js-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![Server](https://img.shields.io/badge/WebSocket-Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1a1a1a?style=flat-square)](LICENSE)
+
+</div>
+
+> [!NOTE]
+> **Early development build — not released yet.** Expect things to change and break.
 
 FERAL is a multiplayer zombie tag FPS that runs in the browser. One player turns into the zombie and hunts everyone else; the survivors just have to make it to the end of the round. It's set in a container yard at night, and rounds last 150 seconds.
 
 Built with three.js, Vite, and a small Node WebSocket server that handles all the game logic.
+
+<details>
+<summary><b>한국어 요약</b></summary>
+<br>
+
+**FERAL**은 브라우저에서 바로 하는 멀티플레이 좀비 술래잡기 FPS입니다. 매 라운드 한 명이 좀비가 되어 나머지를 사냥하고, 생존자는 150초를 버티면 됩니다. 생존자는 M4 소총과 권총을 쓰는 SWAT, 화살이 무한인 활을 쓰는 헌터 중에서 고를 수 있고, 쓰러지면 팀원이 CPR로 다시 일으켜 줄 수 있습니다. 아직 초기 개발 단계라 서버가 언제든 초기화될 수 있습니다.
+
+</details>
+
+<details>
+<summary><b>中文简介</b></summary>
+<br>
+
+**FERAL** 是一款直接在浏览器中运行的多人僵尸捉人 FPS。每局随机一名玩家变成僵尸追捕其他人，幸存者只要撑过 150 秒即可。幸存者可选择使用 M4 步枪和手枪的 SWAT，或使用无限箭矢弓的猎人；倒地后队友可以通过心肺复苏把你救起。目前仍处于早期开发阶段，服务器可能随时重置。
+
+</details>
 
 ## Characters
 
@@ -150,4 +180,4 @@ The asset build scripts read source files that aren't in this repo. You only nee
 
 ## License
 
-All rights reserved. The source is public so people can read it, but please don't copy, modify, or redistribute it. Third-party assets are covered by their own licenses.
+The code is released under the [MIT License](LICENSE). Third-party assets (3D models, textures, animations, sounds) are not covered by it and keep their own licenses; see [Credits](#credits).
